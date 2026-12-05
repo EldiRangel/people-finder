@@ -89,7 +89,7 @@ $env:EXPO_PUBLIC_API_URL="http://192.168.1.50:4000"; npx expo start
 1. Crea una cuenta gratuita en [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register).
 2. Crea un clúster **M0 Free** en la región más cercana.
 3. En **Database Access**, agrega un usuario con contraseña. Evita caracteres especiales o codifícalos en la URL.
-4. En **Network Access**, agrega `0.0.0.0/0`. Render no ofrece IP fija en el plan gratuito.
+4. En **Network Access**, agrega `0.0.0.0/0`. Railway y Render no ofrecen IP fija en sus planes gratuitos.
 5. En **Connect → Drivers**, copia la cadena `mongodb+srv://...` y reemplaza `<password>` por la contraseña real. Agrega el nombre de la base antes de los parámetros:
 
 ```text
@@ -100,29 +100,44 @@ mongodb+srv://usuario:password@cluster0.xxxxx.mongodb.net/people_finder?retryWri
 
 1. Crea una cuenta gratuita en [Cloudinary](https://cloudinary.com/users/register_free).
 2. En el dashboard, abre **Product Environment Credentials**.
-3. Copia `Cloud name`, `API Key` y `API Secret`. Sin estas tres variables Render usa disco local y las imágenes se pierden al reiniciar.
+3. Copia `Cloud name`, `API Key` y `API Secret`. Sin estas tres variables el backend usa disco local y las imágenes se pierden al reiniciar.
 
-### 3. Backend en Render
+### 3. Backend en Railway
 
-El backend se despliega con el blueprint `render.yaml` incluido en la raíz del repositorio.
+El backend corre en Railway desde este mismo repositorio.
 
-1. Crea una cuenta en [Render](https://dashboard.render.com/register) usando GitHub.
-2. Elige **New → Blueprint** y conecta el repositorio `EldiRangel/people-finder`.
-3. Render detecta `render.yaml` y pide los valores de `MONGODB_URI` y `CLOUDINARY_*`. Los secretos JWT se generan automáticamente.
-4. Cuando termine el deploy, verifica `https://TU-SERVICIO.onrender.com/api/health`. Debe responder `{ "status": "ok" }`.
-5. Copia esa URL base para el build de la app.
+1. En [Railway](https://railway.com), crea un proyecto desde GitHub y elige `EldiRangel/people-finder`.
+2. En el servicio, configura **Root Directory** = `backend`.
+3. Usa **Build Command** `npm ci --omit=dev`, **Start Command** `npm start` y **Healthcheck Path** `/api/health`.
+4. Agrega las variables:
+   - `NODE_ENV=production`
+   - `MONGODB_URI`
+   - `JWT_ACCESS_SECRET` y `JWT_REFRESH_SECRET` (cadenas largas y distintas)
+   - `CLIENT_ORIGIN=*`
+   - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET`
+5. En **Settings → Networking**, genera un dominio público.
 
-Si el healthcheck falla, revisa los logs del servicio: casi siempre es la cadena de MongoDB (usuario, contraseña o IP no permitida).
+La URL de producción es:
 
-El plan gratuito de Render suspende el servicio tras unos minutos sin tráfico. La primera petición puede tardar en despertarlo y, mientras está suspendido, no hay WebSockets activos. Para un chat siempre disponible se necesita un plan pago.
+```text
+https://people-finder-production-ceffd984.up.railway.app
+```
+
+El healthcheck debe responder:
+
+```json
+{ "ok": true, "db": "connected" }
+```
+
+El plan gratuito de Railway duerme el servicio tras unos minutos sin actividad; la primera petición puede tardar en despertarlo. Durante el trial de 30 días el servicio permanece despierto. `render.yaml` queda como alternativa para Render, pero Render puede pedir tarjeta incluso en el plan gratuito.
 
 ### APK con EAS
 
-Actualiza la URL del backend en `mobile/eas.json`:
+La URL del backend ya está fijada en `mobile/eas.json` para los perfiles `preview` y `production`:
 
 ```json
 "env": {
-  "EXPO_PUBLIC_API_URL": "https://TU-SERVICIO.onrender.com"
+  "EXPO_PUBLIC_API_URL": "https://people-finder-production-ceffd984.up.railway.app"
 }
 ```
 
