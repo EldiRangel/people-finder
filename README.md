@@ -84,19 +84,35 @@ $env:EXPO_PUBLIC_API_URL="http://192.168.1.50:4000"; npx expo start
 
 ## Deploy
 
-### Backend en Render
+### 1. MongoDB Atlas
 
-El backend se despliega con el blueprint `render.yaml` incluido en la raíz del repositorio. Antes de crearlo necesitas:
+1. Crea una cuenta gratuita en [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register).
+2. Crea un clúster **M0 Free** en la región más cercana.
+3. En **Database Access**, agrega un usuario con contraseña. Evita caracteres especiales o codifícalos en la URL.
+4. En **Network Access**, agrega `0.0.0.0/0`. Render no ofrece IP fija en el plan gratuito.
+5. En **Connect → Drivers**, copia la cadena `mongodb+srv://...` y reemplaza `<password>` por la contraseña real. Agrega el nombre de la base antes de los parámetros:
 
-1. Un clúster gratuito de **MongoDB Atlas** y su cadena de conexión.
-2. Una cuenta gratuita de **Cloudinary** con `cloud name`, `API key` y `API secret`. En producción no se usa el disco local de Render porque es efímero.
+```text
+mongodb+srv://usuario:password@cluster0.xxxxx.mongodb.net/people_finder?retryWrites=true&w=majority
+```
 
-Pasos:
+### 2. Cloudinary
 
-1. En Render, elige **New → Blueprint** y conecta el repositorio `EldiRangel/people-finder`.
-2. Render detecta `render.yaml` y pide los valores de `MONGODB_URI` y `CLOUDINARY_*`. Los secretos JWT se generan automáticamente.
-3. Cuando termine el deploy, verifica `https://TU-SERVICIO.onrender.com/api/health`.
-4. Copia esa URL base para el build de la app.
+1. Crea una cuenta gratuita en [Cloudinary](https://cloudinary.com/users/register_free).
+2. En el dashboard, abre **Product Environment Credentials**.
+3. Copia `Cloud name`, `API Key` y `API Secret`. Sin estas tres variables Render usa disco local y las imágenes se pierden al reiniciar.
+
+### 3. Backend en Render
+
+El backend se despliega con el blueprint `render.yaml` incluido en la raíz del repositorio.
+
+1. Crea una cuenta en [Render](https://dashboard.render.com/register) usando GitHub.
+2. Elige **New → Blueprint** y conecta el repositorio `EldiRangel/people-finder`.
+3. Render detecta `render.yaml` y pide los valores de `MONGODB_URI` y `CLOUDINARY_*`. Los secretos JWT se generan automáticamente.
+4. Cuando termine el deploy, verifica `https://TU-SERVICIO.onrender.com/api/health`. Debe responder `{ "status": "ok" }`.
+5. Copia esa URL base para el build de la app.
+
+Si el healthcheck falla, revisa los logs del servicio: casi siempre es la cadena de MongoDB (usuario, contraseña o IP no permitida).
 
 El plan gratuito de Render suspende el servicio tras unos minutos sin tráfico. La primera petición puede tardar en despertarlo y, mientras está suspendido, no hay WebSockets activos. Para un chat siempre disponible se necesita un plan pago.
 
