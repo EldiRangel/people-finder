@@ -34,6 +34,12 @@
       "expo-secure-store",
       "expo-font",
       "expo-asset"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "654b58be-8915-491b-8557-884e21bb03d2"
+      }
+    },
+    "owner": "eldirangel"
   }
 }
